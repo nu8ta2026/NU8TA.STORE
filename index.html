@@ -455,10 +455,6 @@
             background-color: #e8dfd5;
         }
 
-        .photo-card .photo-caption {
-            padding: 14px;
-        }
-
         /* Orders & Reviews Section */
         .orders-list, .reviews-list {
             display: flex;
@@ -803,18 +799,12 @@
         <div class="photo-gallery-grid">
             <div class="photo-card">
                 <img src="photo1.jpg" alt="صورة من أعمال نقطة 1">
-                    <p style="font-size: 0.85rem; color: var(--muted);">photo1.jpg</p>
-                </div>
             </div>
             <div class="photo-card">
                 <img src="photo2.jpg" alt="صورة من أعمال نقطة 2">
-                    <p style="font-size: 0.85rem; color: var(--muted);">photo2.jpg</p>
-                </div>
             </div>
             <div class="photo-card">
                 <img src="photo3.jpg" alt="صورة من أعمال نقطة 3">
-                    <p style="font-size: 0.85rem; color: var(--muted);">photo3.jpg</p>
-                </div>
             </div>
         </div>
     </section>
@@ -995,6 +985,24 @@
     </div>
 
     <script>
+        const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mjyrloay';
+
+        async function sendToFormspree(payload) {
+            try {
+                const response = await fetch(FORMSPREE_ENDPOINT, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                return response.ok;
+            } catch (err) {
+                return false;
+            }
+        }
+
         // 1. المناسبات وخانات التخصيص الخاصة بكل مناسبة
         const occasionsData = [
             {
@@ -1296,8 +1304,12 @@
             const langVal = document.getElementById('cust-lang').value;
             const colorsVal = document.getElementById('cust-colors').value.trim();
             const notesVal = document.getElementById('cust-notes').value.trim();
+            const fileInput = document.getElementById('cust-file');
+            const fileName = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : '';
+
             if (langVal) customDetails.push(`اللغة: ${langVal}`);
             if (colorsVal) customDetails.push(`الألوان: ${colorsVal}`);
+            if (fileName) customDetails.push(`ملف مرفق: ${fileName}`);
             if (notesVal) customDetails.push(`ملاحظات: ${notesVal}`);
 
             let selectedAddons = [];
@@ -1359,7 +1371,7 @@
             openCartModal();
         }
 
-        function completeCheckout(e) {
+        async function completeCheckout(e) {
             e.preventDefault();
             if (cart.length === 0) {
                 alert('السلة فارغة!');
@@ -1368,6 +1380,25 @@
 
             const total = document.getElementById('cart-final-total').textContent;
             const orderId = 'N8-' + Math.floor(1000 + Math.random() * 9000);
+            const customerName = document.getElementById('chk-name').value.trim();
+            const customerEmail = document.getElementById('chk-email').value.trim();
+            const customerPhone = document.getElementById('chk-phone').value.trim();
+            const paymentMethod = document.getElementById('chk-payment').value;
+            const itemsText = cart.map(c => `${c.title} (${c.price} ريال) — ${c.details} — الإضافات: ${c.addons}`).join('\n');
+            const isUrgent = cart.some(c => c.addons.includes('مستعجل'));
+
+            await sendToFormspree({
+                _subject: `طلب جديد NU8TA | ${orderId}${isUrgent ? ' [مستعجل]' : ''}`,
+                order_id: orderId,
+                order_type: 'طلب بكجات رقمية',
+                urgent_delivery: isUrgent ? 'نعم (مستعجل)' : 'عادي',
+                customer_name: customerName,
+                customer_email: customerEmail,
+                customer_phone: customerPhone,
+                payment_method: paymentMethod,
+                total_amount: `${total} ريال`,
+                items_summary: itemsText
+            });
 
             orders.unshift({
                 id: orderId,
@@ -1386,10 +1417,40 @@
             alert(`تم تأكيد طلبك بنجاح!\nرقم الطلب: ${orderId}\nسيتم تجهيز الملفات الرقمية وإرسالها إلى بريدك الإلكتروني.`);
         }
 
-        function submitCustomOrder(e) {
+        async function submitCustomOrder(e) {
             e.preventDefault();
             const orderId = 'N8-CD-' + Math.floor(1000 + Math.random() * 9000);
-            const eventName = document.getElementById('cd-event-name').value;
+            const clientName = document.getElementById('cd-name').value.trim();
+            const contact = document.getElementById('cd-contact').value.trim();
+            const eventName = document.getElementById('cd-event-name').value.trim();
+            const eventType = document.getElementById('cd-event-type').value;
+            const eventDate = document.getElementById('cd-date').value;
+            const style = document.getElementById('cd-style').value;
+            const colors = document.getElementById('cd-colors').value.trim();
+            const count = document.getElementById('cd-count').value;
+            const services = document.getElementById('cd-services').value.trim();
+            const budget = document.getElementById('cd-budget').value.trim();
+            const desc = document.getElementById('cd-desc').value.trim();
+            const fileInput = document.getElementById('cd-file');
+            const fileName = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : 'لا يوجد';
+
+            await sendToFormspree({
+                _subject: `طلب تصميم خاص NU8TA | ${orderId} — ${eventName}`,
+                order_id: orderId,
+                order_type: 'تصميم حسب الطلب (Custom Design)',
+                customer_name: clientName,
+                contact_info: contact,
+                event_name: eventName,
+                event_type: eventType,
+                event_date: eventDate,
+                style: style,
+                preferred_colors: colors || 'غير محدد',
+                designs_count: count,
+                requested_services: services || 'غير محدد',
+                expected_budget: budget || 'غير محدد',
+                attached_file_name: fileName,
+                idea_description: desc
+            });
 
             orders.unshift({
                 id: orderId,
