@@ -578,6 +578,45 @@
             align-items: center;
         }
 
+        .success-modal-card {
+            text-align: center;
+            border: 1.5px solid var(--gold);
+            background: linear-gradient(180deg, var(--ivory-light) 0%, var(--ivory) 100%);
+        }
+
+        .success-badge {
+            display: inline-block;
+            background-color: rgba(197, 168, 117, 0.22);
+            color: var(--burgundy);
+            border: 1px solid var(--border);
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .order-ref-box {
+            background-color: #fff;
+            border: 1px dashed var(--gold);
+            border-radius: 10px;
+            padding: 14px;
+            margin: 16px 0;
+        }
+
+        .order-ref-box span {
+            display: block;
+            font-size: 0.82rem;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .order-ref-box strong {
+            font-size: 1.35rem;
+            color: var(--burgundy);
+            letter-spacing: 1px;
+        }
+
         /* Footer */
         footer {
             background-color: var(--burgundy);
@@ -984,6 +1023,24 @@
         </div>
     </div>
 
+    <!-- Order Confirmation Modal -->
+    <div class="modal-overlay" id="success-modal">
+        <div class="modal-content success-modal-card">
+            <button class="close-modal" onclick="closeSuccessModal()">×</button>
+            <div class="success-badge en-sans">NU8TA | نقطة</div>
+            <h2 id="success-modal-title" style="color: var(--burgundy); margin-bottom: 8px;"></h2>
+            <p id="success-modal-message" style="color: var(--muted); font-size: 0.95rem; line-height: 1.8;"></p>
+            <div class="order-ref-box">
+                <span>رقم الطلب المرجعي</span>
+                <strong id="success-order-id"></strong>
+            </div>
+            <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px;">
+                <a href="#orders" class="btn-primary" onclick="closeSuccessModal()">متابعة في طلباتي</a>
+                <button type="button" class="btn-primary" style="background-color: transparent; color: var(--burgundy);" onclick="closeSuccessModal()">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mjyrloay';
 
@@ -1371,10 +1428,25 @@
             openCartModal();
         }
 
+        function showOrderSuccessModal(title, orderId, message) {
+            document.getElementById('success-modal-title').textContent = title;
+            document.getElementById('success-order-id').textContent = orderId;
+            document.getElementById('success-modal-message').textContent = message;
+            document.getElementById('success-modal').classList.add('open');
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('success-modal').classList.remove('open');
+        }
+
         async function completeCheckout(e) {
             e.preventDefault();
             if (cart.length === 0) {
-                alert('السلة فارغة!');
+                showOrderSuccessModal(
+                    'السلة فارغة',
+                    '—',
+                    'يرجى اختيار باقة وتخصيصها أولًا قبل إتمام الطلب.'
+                );
                 return;
             }
 
@@ -1414,7 +1486,11 @@
             updateCartBadge();
             closeCartModal();
             renderOrders();
-            alert(`تم تأكيد طلبك بنجاح!\nرقم الطلب: ${orderId}\nسيتم تجهيز الملفات الرقمية وإرسالها إلى بريدك الإلكتروني.`);
+            showOrderSuccessModal(
+                'تم تأكيد طلبك بنجاح',
+                orderId,
+                'بدأ فريق نقطة باستلام تفاصيل باقتك وسيتم تجهيز الملفات الرقمية وإرسالها إلى بريدك الإلكتروني.'
+            );
         }
 
         async function submitCustomOrder(e) {
@@ -1464,7 +1540,11 @@
             localStorage.setItem('nu8ta_orders', JSON.stringify(orders));
             renderOrders();
             e.target.reset();
-            alert('شكرًا لاختيارك NU8TA! وصلنا طلبك، وسنراجع التفاصيل ونتواصل معك بعرض سعر مناسب.');
+            showOrderSuccessModal(
+                'تم استلام طلب التصميم الخاص',
+                orderId,
+                'شكرًا لاختيارك NU8TA. سنراجع تفاصيل مناسبتك ونتواصل معك بعرض سعر مناسب.'
+            );
         }
 
         function renderOrders() {
