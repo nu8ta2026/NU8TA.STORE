@@ -483,6 +483,23 @@
             font-weight: 600;
         }
 
+        .deliver-btn {
+            background-color: var(--burgundy);
+            color: var(--ivory);
+            border: none;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .deliver-btn:hover {
+            background-color: var(--burgundy-dark);
+        }
+
         .review-card {
             background-color: var(--ivory-light);
             border: 1px solid var(--border);
@@ -1547,9 +1564,23 @@
             );
         }
 
+        function markOrderAsDelivered(orderId) {
+            orders = orders.map(ord => {
+                if (ord.id === orderId) {
+                    return { ...ord, status: 'تم التسليم' };
+                }
+                return ord;
+            });
+            localStorage.setItem('nu8ta_orders', JSON.stringify(orders));
+            renderOrders();
+        }
+
         function renderOrders() {
             const container = document.getElementById('orders-container');
-            if (orders.length === 0) return;
+            if (orders.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--muted);">لا توجد طلبات مسجلة حالياً. ابدأ باختيار باقتك المفضلة!</p>';
+                return;
+            }
 
             container.innerHTML = orders.map(ord => `
                 <div class="order-card">
@@ -1557,9 +1588,13 @@
                         <strong style="color: var(--burgundy);">${ord.id} — ${ord.type}</strong>
                         <div style="font-size: 0.9rem; color: var(--muted);">${ord.summary} (${ord.date})</div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 14px;">
+                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                         <strong>${ord.total}</strong>
                         <span class="status-pill">${ord.status}</span>
+                        ${ord.status !== 'تم التسليم'
+                            ? `<button type="button" class="deliver-btn" onclick="markOrderAsDelivered('${ord.id}')">تم التسليم</button>`
+                            : ''
+                        }
                     </div>
                 </div>
             `).join('');
